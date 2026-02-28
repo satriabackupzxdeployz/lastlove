@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Ultimate Galaxy For Moyaa 🌸</title>
+<style>
+body { margin:0; overflow:hidden; background: radial-gradient(circle at center, #000 30%, #ff1493 100%); font-family: Arial, sans-serif;}
+.marquee{position:absolute;top:15px;width:100%;text-align:center;font-size:2rem;color:red;font-weight:bold;}
+canvas{display:block;}
+</style>
+</head>
+<body>
+
+<div class="marquee">
+Untuk Moyaa 🌸
+</div>
+
+<audio autoplay loop>
+<source src="https://files.catbox.moe/tpxn57.mp3" type="audio/mpeg">
+</audio>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128/examples/js/controls/OrbitControls.js"></script>
+
+<script>
+// --- SCENE & CAMERA ---
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(75, innerWidth/innerHeight, 0.1, 3000);
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+
+const controls = new THREE.OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.enablePan = false;
+camera.position.z = 200;
+
+// --- BINTANG GALAXY ---
+const starCount = 10000;
+const starGeo = new THREE.BufferGeometry();
+const starPos = new Float32Array(starCount*3);
+for(let i=0;i<starCount;i++){
+  const radius = Math.random()*150;
+  const angle = radius*0.3;
+  const branch = (i%4)*(Math.PI*2/4);
+  starPos[i*3] = Math.cos(angle+branch)*radius;
+  starPos[i*3+1] = (Math.random()-0.5)*20;
+  starPos[i*3+2] = Math.sin(angle+branch)*radius;
+}
+starGeo.setAttribute('position', new THREE.BufferAttribute(starPos,3));
+const starMat = new THREE.PointsMaterial({color:0xffffff,size:0.25});
+const stars = new THREE.Points(starGeo, starMat);
+scene.add(stars);
+
+// --- FOTO MOYAA ---
+const loader = new THREE.TextureLoader();
+const texture = loader.load("https://files.catbox.moe/953pwb.jpg");
+
+const photos = [];
+const photoCount = 1200; // ribuan foto, device kuat ya
+for(let i=0;i<photoCount;i++){
+  const spriteMat = new THREE.SpriteMaterial({map:texture});
+  const sprite = new THREE.Sprite(spriteMat);
+
+  // spiral galaxy position
+  const radius = Math.random()*100;
+  const angle = radius*0.2;
+  const branch = (i%5)*(Math.PI*2/5);
+  sprite.position.set(Math.cos(angle+branch)*radius, (Math.random()-0.5)*10, Math.sin(angle+branch)*radius);
+  sprite.scale.set(3,3,1);
+
+  // --- TEXT Moyaa 🌸 ---
+  const canvas = document.createElement("canvas");
+  canvas.width = 256; canvas.height=64;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "white"; ctx.font="28px Arial"; ctx.textAlign="center";
+  ctx.fillText("Moyaa 🌸",128,40);
+  const textTex = new THREE.CanvasTexture(canvas);
+  const textMat = new THREE.SpriteMaterial({map:textTex});
+  const textSprite = new THREE.Sprite(textMat);
+  textSprite.scale.set(8,2,1);
+  textSprite.position.set(0,-5,0);
+  sprite.add(textSprite);
+
+  scene.add(sprite);
+  photos.push(sprite);
+}
+
+// --- PARTICLE HATI SAAT ZOOM ---
+const heartGeo = new THREE.BufferGeometry();
+const heartMat = new THREE.PointsMaterial({color:0xff69b4,size:0.5});
+const heartPos = new Float32Array(2000*3);
+for(let i=0;i<2000;i++){
+  heartPos[i*3] = (Math.random()-0.5)*200;
+  heartPos[i*3+1] = (Math.random()-0.5)*200;
+  heartPos[i*3+2] = (Math.random()-0.5)*200;
+}
+heartGeo.setAttribute('position', new THREE.BufferAttribute(heartPos,3));
+const hearts = new THREE.Points(heartGeo, heartMat);
+scene.add(hearts);
+hearts.visible=false;
+
+// --- ANIMASI ---
+function animate(){
+  requestAnimationFrame(animate);
+
+  stars.rotation.y += 0.0015;
+  stars.rotation.x += 0.0005;
+
+  photos.forEach(p=>{
+    p.position.applyAxisAngle(new THREE.Vector3(0,1,0),0.002);
+  });
+
+  // zoom trigger pecah galaxy
+  if(camera.position.z < 120){
+    hearts.visible=true;
+    photos.forEach(p=>{
+      p.position.multiplyScalar(1.004); // pecah
+    });
+  } else {
+    hearts.visible=false;
+    photos.forEach(p=>{
+      p.position.multiplyScalar(0.998); // menyatu
+    });
+  }
+
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+
+window.addEventListener('resize',()=>{
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+
+</body>
+</html>
